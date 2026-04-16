@@ -200,22 +200,34 @@ def process_file_chunked(file_path, log_file_id, log_type):
                     ip_rep_updates[ip] = ip_rep_updates.get(ip, 0) + 1
             
             # Batch inserts to DB to reduce transaction overhead
-            if len(threats_to_insert) >= 200:
+            if len(threats_to_insert) >= 1000:
                 db.session.bulk_save_objects(threats_to_insert)
+                db.session.commit() # Release lock
                 threats_to_insert.clear()
                 
         # Insert remaining threats
         if threats_to_insert:
             db.session.bulk_save_objects(threats_to_insert)
             
-        # Update IP Reputation securely
-        for ip, count in ip_rep_updates.items():
-            rep = IPReputation.query.filter_by(ip_address=ip).first()
-            if not rep:
-                rep = IPReputation(ip_address=ip, first_seen=datetime.now(), threat_count=0)
-                db.session.add(rep)
-            rep.threat_count = (rep.threat_count or 0) + count
-            rep.last_seen = datetime.now()
+        # Update IP Reputation in efficient batches
+        all_ips = list(ip_rep_updates.keys())
+        # Chunking IP queries to stay below SQLite parameter limits (typically 999)
+        for i in range(0, len(all_ips), 500):
+            batch_ips = all_ips[i:i+500]
+            existing_reps = IPReputation.query.filter(IPReputation.ip_address.in_(batch_ips)).all()
+            rep_map = {r.ip_address: r for r in existing_reps}
+            
+            for ip in batch_ips:
+                count = ip_rep_updates[ip]
+                if ip in rep_map:
+                    r = rep_map[ip]
+                else:
+                    r = IPReputation(ip_address=ip, first_seen=datetime.now(), threat_count=0)
+                    db.session.add(r)
+                r.threat_count = (r.threat_count or 0) + count
+                r.last_seen = datetime.now()
+            
+            db.session.commit() # Commit each IP batch
         
         # Update log file metadata securely
         # log_file was already fetched

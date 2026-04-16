@@ -13,6 +13,11 @@ class Config:
     UPLOAD_FOLDER = UPLOADS_DIR
     MAX_CONTENT_LENGTH = None  # No upload size limit — chunked parser handles large files safely
     
+    # Increase timeout to handle potential locks
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "connect_args": {"timeout": 30}
+    }
+    
     # Ensure database path
     DATABASE_URL = os.environ.get('DATABASE_URL')
     if DATABASE_URL and DATABASE_URL.startswith("sqlite:///"):

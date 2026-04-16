@@ -16,6 +16,9 @@ class ThreatDetector:
         self.request_counts = {}    # {(ip, 10s_window): count}
         self.not_found_counts = {}  # {(ip, 30s_window): set(endpoints)}
         self.ssh_failures = {}      # {(ip, user): count}
+        # Cache for timestamp window calculations to avoid expensive .replace() calls
+        self._last_ts = None
+        self._last_windows = None
 
     def detect(self, log_entry):
         """
@@ -57,18 +60,19 @@ class ThreatDetector:
         if ABNORMAL_METHODS.match(method):
             threats.append(self._alert("Abnormal HTTP Method", "low", ip, endpoint, f"Unusual HTTP method {method} used by {ip}", raw))
             
-        # Time-window based rules
-        timestamp = log_entry.get('timestamp', datetime.now())
-        try:
+        # Time-window based rules - Optimized with caching
+        timestamp = log_entry.get('timestamp')
+        if not timestamp or not isinstance(timestamp, datetime):
+            timestamp = datetime.now()
+            
+        if self._last_ts == timestamp:
+            ts_minute, ts_10s, ts_30s = self._last_windows
+        else:
             ts_minute = timestamp.replace(second=0, microsecond=0)
             ts_10s = timestamp.replace(second=(timestamp.second // 10) * 10, microsecond=0)
             ts_30s = timestamp.replace(second=(timestamp.second // 30) * 30, microsecond=0)
-        except Exception:
-            # Fallback if timestamp isn't a proper datetime
-            now = datetime.now()
-            ts_minute = now.replace(second=0, microsecond=0)
-            ts_10s = now.replace(second=(now.second // 10) * 10, microsecond=0)
-            ts_30s = now.replace(second=(now.second // 30) * 30, microsecond=0)
+            self._last_ts = timestamp
+            self._last_windows = (ts_minute, ts_10s, ts_30s)
         
         # 1. General Brute Force Detection
         is_ssh_fail = "failed password" in msg.lower() or "authentication failure" in msg.lower()
