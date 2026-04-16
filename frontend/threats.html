@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherWatch | Threats</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .filter-bar input, .filter-bar select {
+            width: auto;
+            min-width: 150px;
+        }
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+        }
+        .page-info { color: var(--text-secondary); font-size: 0.9rem; }
+    </style>
+</head>
+<body class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">CipherWatch</div>
+        <nav>
+            <a href="dashboard.html" class="nav-item"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+            <a href="logs.html" class="nav-item"><i data-lucide="file-text"></i> Logs</a>
+            <a href="threats.html" class="nav-item active"><i data-lucide="shield-alert"></i> Threats</a>
+            <a href="reports.html" class="nav-item"><i data-lucide="bar-chart-2"></i> Reports</a>
+        </nav>
+        <div style="margin-top: auto;">
+            <button onclick="logout()" class="btn w-full" style="justify-content: center;"><i data-lucide="log-out"></i> Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <h2>Threat Intelligence</h2>
+        </header>
+
+        <section class="card table-container">
+            <div class="filter-bar">
+                <select id="filterSeverity">
+                    <option value="">All Severities</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+                <select id="filterLogFile">
+                    <option value="">All Log Files</option>
+                    <!-- Populated dynamically by threats.js -->
+                </select>
+                <input type="text" id="filterIP" placeholder="Filter by IP...">
+                <button class="btn btn-primary" onclick="currentPage=1; loadThreatsTable()"><i data-lucide="filter" style="width:16px;"></i> Filter</button>
+            </div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Severity</th>
+                        <th>Type</th>
+                        <th>Source IP</th>
+                        <th>Endpoint</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="threatsTable">
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+            
+            <div class="pagination">
+                <span class="page-info" id="pageInfo">Showing page 1 of 1</span>
+                <div class="flex gap-2">
+                    <button class="btn" id="btnPrev" onclick="changePage(-1)">Previous</button>
+                    <button class="btn" id="btnNext" onclick="changePage(1)">Next</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Threat Details Modal -->
+    <div class="modal-overlay" id="threatModal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="document.getElementById('threatModal').classList.remove('active')">&times;</button>
+            <h3 class="mb-4 flex items-center gap-2">
+                <i data-lucide="shield-alert" style="color:var(--accent-danger);"></i>
+                Threat Details
+            </h3>
+            
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+                <div>
+                    <p style="color:var(--text-secondary);margin:0;font-size:0.85rem;">Source IP</p>
+                    <p class="mono" id="mdlIP" style="margin:5px 0 0 0; font-size:1.1rem;"></p>
+                </div>
+                <div>
+                    <p style="color:var(--text-secondary);margin:0;font-size:0.85rem;">Target Endpoint</p>
+                    <p class="mono" id="mdlEndpoint" style="margin:5px 0 0 0;"></p>
+                </div>
+            </div>
+            
+            <div style="margin-bottom:1.5rem;">
+                <p style="color:var(--text-secondary);margin:0;font-size:0.85rem; margin-bottom:5px;">Detection Description</p>
+                <p id="mdlDesc" style="background:var(--bg-tertiary); padding:1rem; border-radius:4px; margin:0; border-left:3px solid var(--accent-danger);"></p>
+            </div>
+            
+            <div style="margin-bottom:1.5rem;">
+                <p style="color:var(--text-secondary);margin:0;font-size:0.85rem; margin-bottom:5px;">Raw Log Line</p>
+                <div id="mdlRaw" class="mono" style="background:#000; padding:1rem; border-radius:4px; font-size:0.85rem; overflow-x:auto;"></div>
+            </div>
+            
+            <div class="flex gap-4 mt-4" style="border-top:1px solid var(--border-color); padding-top:1.5rem;">
+                <button class="btn" id="btnMarkReviewed" onclick="markReviewed()"><i data-lucide="check"></i> Mark Reviewed</button>
+                <button class="btn" id="btnMarkFP" onclick="markFalsePositive()" style="border-color:var(--accent-warning); color:var(--accent-warning);"><i data-lucide="alert-triangle"></i> Mark False Positive</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/threats.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

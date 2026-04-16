@@ -1,0 +1,13 @@
+Oct 10 13:55:36 server sshd[123]: Accepted password for admin from 192.168.1.5 port 22
+Oct 10 14:00:00 server sshd[124]: Failed password for root from 10.0.0.5 port 22
+Oct 10 14:00:00 server sshd[124]: Failed password for root from 10.0.0.5 port 22
+Oct 10 14:00:00 server sshd[124]: Failed password for root from 10.0.0.5 port 22
+Oct 10 14:00:00 server sshd[124]: Failed password for root from 10.0.0.5 port 22
+Oct 10 14:00:00 server sshd[124]: Failed password for root from 10.0.0.5 port 22
+Oct 10 14:05:00 server sshd[125]: Failed password for invaliduser from 10.0.0.6 port 22
+Oct 10 14:05:00 server sshd[125]: Failed password for invaliduser from 10.0.0.6 port 22
+Oct 10 14:05:00 server sshd[125]: Failed password for invaliduser from 10.0.0.6 port 22
+Oct 10 14:05:00 server sshd[125]: Failed password for invaliduser from 10.0.0.6 port 22
+Oct 10 14:05:00 server sshd[125]: Failed password for invaliduser from 10.0.0.6 port 22
+Oct 10 14:10:00 server su[126]: FAILED su for root by john
+Oct 10 14:11:00 server sudo[127]: john : TTY=pts/0 ; PWD=/home/john ; USER=root ; COMMAND=/bin/bash

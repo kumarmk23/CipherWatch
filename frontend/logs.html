@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherWatch | Logs</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 3rem 2rem;
+            text-align: center;
+            background: var(--bg-tertiary);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-primary);
+            background: rgba(0, 212, 255, 0.05);
+        }
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        .raw-log-line {
+            white-space: pre-wrap;
+            word-break: break-all;
+            padding: 0.2rem 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .raw-log-line.error { color: var(--accent-danger); }
+        .raw-log-line.warning { color: var(--accent-warning); }
+        .raw-log-line.info { color: var(--accent-primary); }
+    </style>
+</head>
+<body class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">CipherWatch</div>
+        <nav>
+            <a href="dashboard.html" class="nav-item"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+            <a href="logs.html" class="nav-item active"><i data-lucide="file-text"></i> Logs</a>
+            <a href="threats.html" class="nav-item"><i data-lucide="shield-alert"></i> Threats</a>
+            <a href="reports.html" class="nav-item"><i data-lucide="bar-chart-2"></i> Reports</a>
+        </nav>
+        <div style="margin-top: auto;">
+            <button onclick="logout()" class="btn w-full" style="justify-content: center;"><i data-lucide="log-out"></i> Logout</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <h2>Log Management</h2>
+        </header>
+
+        <section class="card mb-4">
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon"><i data-lucide="upload-cloud" stroke-width="1.5" width="48" height="48"></i></div>
+                <h3>Drag & Drop Log File Here</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">or click to browse</p>
+                <div class="flex items-center justify-center gap-2">
+                    <span class="badge low">.log</span>
+                    <span class="badge low">.txt</span>
+                    <span class="badge low">.gz</span>
+                    <span class="badge low">.zip</span>
+                </div>
+                <input type="file" id="fileInput" style="display: none;" accept=".log,.txt,.gz,.zip">
+                
+                <div class="mt-4 flex flex-col items-center gap-2" onclick="event.stopPropagation()">
+                    <label for="logTypeSelect" style="color:var(--text-secondary); font-size:0.9rem;">Log Format Override:</label>
+                    <select id="logTypeSelect" style="max-width: 200px;">
+                        <option value="apache">Apache/Nginx Access</option>
+                        <option value="ssh">SSH Auth Log</option>
+                    </select>
+                </div>
+            </div>
+            <div id="uploadProgress" style="display:none; margin-top: 1rem;">
+                <div style="background:var(--bg-tertiary); height:8px; border-radius:4px; overflow:hidden;">
+                    <div id="progressBar" style="background:var(--accent-primary); height:100%; width:0%; transition:width 0.2s;"></div>
+                </div>
+                <p id="progressText" style="text-align:center; font-size:0.8rem; margin-top:0.5rem;" class="mono">Uploading... 0%</p>
+            </div>
+        </section>
+
+        <section class="card table-container">
+            <h3>Uploaded Files</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Type</th>
+                        <th>Size</th>
+                        <th>Status</th>
+                        <th>Upload Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="logsTable">
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <!-- Raw Log Viewer Modal -->
+    <div class="modal-overlay" id="logModal">
+        <div class="modal-content" style="max-width: 1000px;">
+            <button class="close-btn" onclick="document.getElementById('logModal').classList.remove('active')">&times;</button>
+            <h3 id="modalLogTitle" class="mb-4">Raw Log Viewer</h3>
+            <div id="rawLogContainer" class="mono" style="background:#000; padding:1rem; border-radius:4px; height:500px; overflow-y:auto;">
+                <!-- Raw lines -->
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="js/auth.js?v=2"></script>
+    <script src="js/logs.js?v=2"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>
