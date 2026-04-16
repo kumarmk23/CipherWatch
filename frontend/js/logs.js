@@ -105,9 +105,25 @@ async function loadLogsTable() {
             const sizeMB = (l.file_size / (1024*1024)).toFixed(2);
             const date = new Date(l.uploaded_at).toLocaleString();
             let statusBadge = '';
-            if(l.status === 'processing') statusBadge = '<span class="badge medium">Processing</span>';
-            else if(l.status === 'done') statusBadge = '<span class="badge success" style="background:rgba(0,230,118,0.2); color:var(--accent-success); border:1px solid var(--accent-success);">Done</span>';
-            else statusBadge = `<span class="badge critical">${l.status}</span>`;
+            
+            if(l.status === 'processing') {
+                const percent = l.total_lines > 0 ? Math.round((l.parsed_lines / l.total_lines) * 100) : 0;
+                statusBadge = `
+                    <div style="min-width:140px">
+                        <span class="badge medium">Processing</span>
+                        <div class="progress-container">
+                            <div class="progress-bar-fill" style="width: ${percent}%"></div>
+                        </div>
+                        <span class="progress-text">${percent}% (${l.parsed_lines.toLocaleString()} lines)</span>
+                    </div>
+                `;
+            }
+            else if(l.status === 'done') {
+                statusBadge = '<span class="badge success" style="background:rgba(0,230,118,0.2); color:var(--accent-success); border:1px solid var(--accent-success);">Done</span>';
+            }
+            else {
+                statusBadge = `<span class="badge critical">${l.status}</span>`;
+            }
             
             return `
                 <tr>

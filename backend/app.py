@@ -63,4 +63,17 @@ def create_app(config_class=DevConfig):
     app.register_blueprint(threats_bp, url_prefix='/api/threats')
     app.register_blueprint(dashboard_bp, url_prefix='/api/dashboard')
 
+    # Startup recovery check — Reset any files stuck in 'processing' due to server crash/restart
+    with app.app_context():
+        try:
+            from backend.models import LogFile
+            stuck_files = LogFile.query.filter_by(status='processing').all()
+            if stuck_files:
+                app.logger.info(f"Recovery: Resetting {len(stuck_files)} stuck log files to 'error' status.")
+                for lf in stuck_files:
+                    lf.status = 'error'
+                db.session.commit()
+        except Exception as e:
+            app.logger.error(f"Startup recovery failed: {str(e)}")
+
     return app

@@ -1,12 +1,14 @@
 import os
 import uuid
 import threading
+import time
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 
-from backend.models import db, LogFile, Threat
+from backend.models import db, LogFile, Threat, IPReputation
 from backend.parser import process_file_chunked, get_file_lines
+from backend.utils.task_manager import task_manager
 
 logs_bp = Blueprint('logs', __name__)
 
@@ -31,7 +33,6 @@ def upload_log():
             
         log_type = request.form.get('log_type', 'apache')
             
-        # Secure filename to prevent path traversal
         original_name = secure_filename(file.filename)
         if '..' in original_name or original_name.startswith('/'):
             return jsonify({"success": False, "data": {}, "message": "Invalid filename", "error": "Bad Request"}), 400
@@ -55,7 +56,7 @@ def upload_log():
         db.session.add(log_file)
         db.session.commit()
         
-        # Start processing in a background thread to prevent blocking the API response
+        # Start processing in a background thread
         app = current_app._get_current_object()
         
         def run_parser(flask_app, file_path, file_id, l_type):
@@ -123,11 +124,44 @@ def delete_log(id):
         return jsonify({"success": False, "data": {}, "message": "Log not found", "error": "Not Found"}), 404
         
     try:
+        # 1. Signal background task to stop (and close file handle)
+        task_manager.cancel_task(id)
+        
+        # 2. Synchronize IP reputations before deleting threats
+        from sqlalchemy import func
+        affected_ips = db.session.query(Threat.source_ip, func.count(Threat.id)).filter_by(log_file_id=l.id).group_by(Threat.source_ip).all()
+        
+        for ip, count in affected_ips:
+            if ip:
+                rep = IPReputation.query.filter_by(ip_address=ip).first()
+                if rep:
+                    rep.threat_count = max(0, (rep.threat_count or 0) - count)
+                    if rep.threat_count == 0:
+                        db.session.delete(rep) # Clear IPs that no longer have threats
+        
+        # 3. Cleanup Database
         Threat.query.filter_by(log_file_id=l.id).delete()
         file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], l.filename)
+        
+        # 3. Physical File Deletion with RETRIES (for Windows file locking)
+        deleted = False
         if os.path.exists(file_path):
-            os.remove(file_path)
+            for i in range(5): # Up to 5 retries
+                try:
+                    os.remove(file_path)
+                    deleted = True
+                    break
+                except OSError as e:
+                    if e.errno == 13 or e.errno == 32: # Permission denied or Used by another process
+                        time.sleep(0.3) # Wait for thread to exit
+                    else:
+                        raise e
+        else:
+            deleted = True # Already gone
             
+        if not deleted:
+            return jsonify({"success": False, "data": {}, "message": "File is currently locked. Retry in a moment.", "error": "Lock Error"}), 423
+
         db.session.delete(l)
         db.session.commit()
         return jsonify({"success": True, "data": {}, "message": "Log file deleted", "error": None})

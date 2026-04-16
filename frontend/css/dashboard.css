@@ -172,3 +172,30 @@ tbody tr:hover {
 @media (max-width: 375px) {
     .stats-grid { grid-template-columns: 1fr; }
 }
+
+/* Progress Bar Styles */
+.progress-container {
+    width: 100%;
+    min-width: 120px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-primary), #00e5ff);
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    transition: width 0.4s ease;
+}
+
+.progress-text {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+}
